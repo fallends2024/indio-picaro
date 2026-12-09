@@ -49,7 +49,7 @@ input[type=range]{width:100%;accent-color:var(--ac);height:30px;margin:0}
 .punto{width:8px;height:8px;border-radius:50%;background:var(--err)}.punto.ok{background:var(--ok)}
 .aviso{background:#3A2320;border:1px solid #6B3A33;color:#FFD9D3;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.5}
 nav{position:fixed;left:0;right:0;bottom:0;padding:8px 18px calc(8px + env(safe-area-inset-bottom));background:rgba(17,19,23,.96);border-top:1px solid var(--line)}
-nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 nav button{height:44px;border-radius:12px;border:0;background:transparent;color:var(--tx);font-size:14px;font-weight:600}
 nav button.sel{background:var(--ac);color:var(--acTx)}
 .oculto{display:none!important}
@@ -59,6 +59,37 @@ nav button.sel{background:var(--ac);color:var(--acTx)}
 .onda.b{animation-delay:.8s}
 @keyframes pulso{0%{transform:scale(.85);opacity:.55}100%{transform:scale(1.4);opacity:0}}
 p{margin:0;font-size:13px;line-height:1.5;color:var(--mu)}
+/* ---- juego ---- */
+.jug{display:flex;align-items:center;gap:8px}
+.jug input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--s2);color:var(--tx);padding:0 12px;font-family:inherit;font-size:15px}
+.jug button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--s2);color:var(--tx);font-size:18px}
+.escena{position:relative;height:210px;border-radius:20px;background:radial-gradient(circle at 50% 70%,#1F2430,#111317 70%);border:1px solid var(--line);overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.escena svg{width:170px;height:170px;transition:transform .15s}
+.escena.respira svg{animation:resp 3s ease-in-out infinite}
+@keyframes resp{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(2px) scale(1.02,.98)}}
+.escena.tiembla svg{animation:tiem .12s linear infinite}
+@keyframes tiem{0%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:translateX(-3px)}}
+.escena.desp svg{transform:translateY(-22px) scale(1.12)}
+.escena.desp{background:radial-gradient(circle at 50% 60%,#5A1E18,#111317 75%)}
+.zzz{position:absolute;right:24%;top:18px;font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--mu);font-size:22px}
+.zzz span{position:absolute;opacity:0;animation:zz 3s linear infinite}
+.zzz span:nth-child(2){animation-delay:1s;font-size:17px}.zzz span:nth-child(3){animation-delay:2s;font-size:13px}
+@keyframes zz{0%{opacity:0;transform:translate(0,30px)}20%{opacity:.9}100%{opacity:0;transform:translate(26px,-14px)}}
+.escena.desp .zzz,.escena.tiembla .zzz{display:none}
+.ojo{fill:#3A3328;transition:fill .1s}.escena.desp .ojo{fill:#FF4A2E;filter:drop-shadow(0 0 6px #FF4A2E)}
+.parp{display:block}.escena.desp .parp{display:none}
+.turno{text-align:center;display:flex;flex-direction:column;gap:4px}
+.turno .big{font-size:26px}
+.toques{display:flex;justify-content:center;gap:8px}
+.toques i{width:12px;height:12px;border-radius:50%;background:var(--s2);border:1.5px solid var(--line2)}
+.toques i.u{background:var(--ac);border-color:var(--ac)}
+.btnToque{height:96px;font-size:20px;border-radius:24px}
+.tabla{display:flex;flex-direction:column}
+.tabla div{display:flex;justify-content:space-between;align-items:center;min-height:40px;border-bottom:1px solid var(--line);font-size:15px}
+.tabla div:last-child{border-bottom:0}
+.tabla div.act{color:var(--ac);font-weight:600}
+.vidas{letter-spacing:2px;font-size:14px}
+.cartel{text-align:center;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;color:var(--err)}
 </style>
 </head>
 <body>
@@ -160,10 +191,71 @@ p{margin:0;font-size:13px;line-height:1.5;color:var(--mu)}
       <button class="btn2" style="width:90px">Enviar</button>
     </form>
   </section>
+
+  <!-- ============ JUEGO ============ -->
+  <section id="vJuego" class="oculto" style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <h1>No despiertes al Indio</h1>
+      <span class="sub">Por turnos: toca 1, 2 o 3 veces y pasa. Al que lo despierta… ¡susto!</span>
+    </div>
+
+    <!-- preparación -->
+    <div id="jPrep" style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <h2>Jugadores</h2>
+        <div id="jLista" style="display:flex;flex-direction:column;gap:8px"></div>
+        <button class="btn2" id="jMas">+ Agregar jugador</button>
+      </div>
+      <div class="card">
+        <h2>Sueño del Indio</h2>
+        <div class="grid3" id="jDif">
+          <button class="chip" data-d="facil">Pesado</button>
+          <button class="chip sel" data-d="normal">Normal</button>
+          <button class="chip" data-d="dificil">Liviano</button>
+        </div>
+        <h2>Vidas por jugador</h2>
+        <div class="grid3" id="jVidas">
+          <button class="chip" data-n="1">1</button>
+          <button class="chip sel" data-n="3">3</button>
+          <button class="chip" data-n="5">5</button>
+        </div>
+      </div>
+      <button class="btn" id="jEmpezar">Empezar juego</button>
+    </div>
+
+    <!-- partida -->
+    <div id="jPartida" class="oculto" style="display:flex;flex-direction:column;gap:14px">
+      <div class="escena respira" id="jEscena">
+        <div class="zzz" aria-hidden="true"><span>Z</span><span>z</span><span>z</span></div>
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <path d="M14 96 Q14 60 50 58 Q86 60 86 96Z" fill="#2C313B"/>
+          <ellipse cx="50" cy="50" rx="26" ry="28" fill="#8A5A3C"/>
+          <path d="M22 38 Q50 18 78 38 L78 32 Q50 10 22 32Z" fill="#C0392B"/>
+          <path d="M44 14 L50 2 L56 14Z" fill="#F2A33A"/><path d="M58 16 L68 6 L66 20Z" fill="#5BC88A"/>
+          <circle class="ojo" cx="40" cy="50" r="4"/><circle class="ojo" cx="60" cy="50" r="4"/>
+          <g class="parp" stroke="#2A1A10" stroke-width="2.5" stroke-linecap="round" fill="none"><path d="M35 50 Q40 54 45 50"/><path d="M55 50 Q60 54 65 50"/></g>
+          <path d="M44 64 Q50 68 56 64" stroke="#2A1A10" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="turno">
+        <span class="sub" id="jTurnoLbl">Turno de</span>
+        <span class="big" id="jTurno">–</span>
+        <div class="toques" id="jToques"><i></i><i></i><i></i></div>
+      </div>
+      <div class="cartel oculto" id="jCartel"></div>
+      <button class="btn btnToque" id="jTocar">Tocar al Indio</button>
+      <div class="grid2">
+        <button class="btn2" id="jPasar">Pasar turno</button>
+        <button class="btn2" id="jSalir">Terminar juego</button>
+      </div>
+      <div class="card"><h2>Marcador</h2><div class="tabla" id="jTabla"></div></div>
+    </div>
+  </section>
 </main>
 
 <nav id="nav" class="oculto"><div>
   <button data-v="vControl" class="sel">Control</button>
+  <button data-v="vJuego">Juego</button>
   <button data-v="vAjustes">Ajustes</button>
 </div></nav>
 
@@ -180,7 +272,7 @@ const st = { modo: null, inicio: null, min: 500, max: 2500, reposo: 0, arriba: 7
 
 // ---------- vistas ----------
 function ver(id) {
-  ['vConectar', 'vControl', 'vAjustes'].forEach(v => $(v).classList.toggle('oculto', v !== id));
+  ['vConectar', 'vControl', 'vJuego', 'vAjustes'].forEach(v => $(v).classList.toggle('oculto', v !== id));
   $('nav').classList.toggle('oculto', id === 'vConectar');
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('sel', b.dataset.v === id));
 }
@@ -231,6 +323,7 @@ $('bDesconectar').onclick = () => { if (dispositivo && dispositivo.gatt.connecte
 
 function alDesconectar() {
   rx = tx = null;
+  if (juego.activo) terminarJuego(false);
   $('punto').classList.remove('ok');
   log('Desconectado', 'err');
   ver('vConectar');
@@ -239,7 +332,7 @@ function alDesconectar() {
 
 // envia un comando de texto; los envios se ponen en fila para no chocar
 function enviar(cmd) {
-  if (!rx) { log('Sin conexión: ' + cmd, 'err'); return; }
+  if (!rx) { log((DEMO ? '[demo] ' : 'Sin conexión: ') + cmd, DEMO ? 'yo' : 'err'); return; }
   const datos = new TextEncoder().encode(cmd + '\n');
   cola = cola.then(async () => {
     for (let i = 0; i < datos.length; i += 20) {
@@ -320,6 +413,166 @@ sVel.oninput = () => { $('vVel').textContent = sVel.value; };
 sVel.onchange = () => { st.vel = +sVel.value; enviar('v ' + sVel.value); };
 
 $('fEnviar').onsubmit = (e) => { e.preventDefault(); const c = $('iCmd').value.trim(); if (c) { enviar(c); $('iCmd').value = ''; } };
+
+// =====================================================================
+//  JUEGO: No despiertes al Indio
+//  Cada ronda el Indio tiene un "sueño" secreto (cuántos toques aguanta).
+//  Por turno cada jugador toca 1 a 3 veces y pasa. El que lo despierta pierde una vida.
+// =====================================================================
+const SUENO = { facil: [8, 18], normal: [5, 12], dificil: [2, 7] };
+const juego = { activo: false, ocupado: false, jug: [], turno: 0, toques: 0, sueno: 0, dif: 'normal', vidas: 3, velPrevio: 90 };
+let nombres = [];
+try { nombres = JSON.parse(localStorage.getItem('indioJugadores')) || []; } catch (e) {}
+if (nombres.length < 2) nombres = ['Jugador 1', 'Jugador 2'];
+const aReposo = () => 'a ' + (st.reposo || 0);
+const aArriba = () => 'a ' + (st.arriba || 70);
+const espera = (ms) => new Promise(r => setTimeout(r, ms));
+const azar = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+function pintarLista() {
+  const l = $('jLista'); l.innerHTML = '';
+  nombres.forEach((n, i) => {
+    const f = document.createElement('div'); f.className = 'jug';
+    f.innerHTML = '<input maxlength="16" aria-label="Nombre del jugador"><button aria-label="Quitar jugador">✕</button>';
+    const inp = f.querySelector('input'); inp.value = n;
+    inp.oninput = () => { nombres[i] = inp.value; guardarNombres(); };
+    const q = f.querySelector('button'); q.disabled = nombres.length <= 2; q.style.opacity = q.disabled ? .4 : 1;
+    q.onclick = () => { nombres.splice(i, 1); guardarNombres(); pintarLista(); };
+    l.appendChild(f);
+  });
+  $('jMas').disabled = nombres.length >= 8;
+}
+function guardarNombres() { localStorage.setItem('indioJugadores', JSON.stringify(nombres)); }
+$('jMas').onclick = () => { nombres.push('Jugador ' + (nombres.length + 1)); guardarNombres(); pintarLista(); };
+document.querySelectorAll('#jDif .chip').forEach(b => b.onclick = () => { juego.dif = b.dataset.d; document.querySelectorAll('#jDif .chip').forEach(x => x.classList.toggle('sel', x === b)); });
+document.querySelectorAll('#jVidas .chip').forEach(b => b.onclick = () => { juego.vidas = +b.dataset.n; document.querySelectorAll('#jVidas .chip').forEach(x => x.classList.toggle('sel', x === b)); });
+pintarLista();
+
+// ---- sonidos (sin archivos) ----
+let ac = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function tono(f0, f1, dur, tipo, vol) {
+  const a = audio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
+}
+const sonToque = () => tono(420, 260, 0.12, 'triangle', 0.25);
+const sonAlivio = () => { tono(180, 120, 0.5, 'sine', 0.18); };
+const sonSusto = () => { tono(220, 900, 0.35, 'sawtooth', 0.35); setTimeout(() => tono(900, 160, 0.9, 'sawtooth', 0.3), 320); };
+
+function vivos() { return juego.jug.filter(j => j.vidas > 0); }
+function siguienteVivo(desde) {
+  const n = juego.jug.length;
+  for (let k = 1; k <= n; k++) { const i = (desde + k) % n; if (juego.jug[i].vidas > 0) return i; }
+  return desde;
+}
+function nuevaRonda() { const [a, b] = SUENO[juego.dif]; juego.sueno = azar(a, b); juego.toques = 0; }
+
+function pintarJuego() {
+  const j = juego.jug[juego.turno];
+  $('jTurno').textContent = juego.activo && j ? j.nombre : '';
+  $('jToques').classList.toggle('oculto', !juego.activo);
+  $('jToques').querySelectorAll('i').forEach((p, k) => p.classList.toggle('u', k < juego.toques));
+  $('jTocar').disabled = juego.ocupado || !juego.activo;
+  $('jPasar').disabled = juego.ocupado || !juego.activo || juego.toques === 0;
+  const t = $('jTabla'); t.innerHTML = '';
+  juego.jug.forEach((p, i) => {
+    const d = document.createElement('div'); if (i === juego.turno && juego.activo) d.className = 'act';
+    const n = document.createElement('span'); n.textContent = p.nombre;
+    const v = document.createElement('span'); v.className = 'vidas';
+    v.textContent = p.vidas > 0 ? '♥'.repeat(p.vidas) : 'fuera';
+    if (p.vidas <= 0) d.style.opacity = .45;
+    d.append(n, v); t.appendChild(d);
+  });
+}
+function escena(c) { $('jEscena').className = 'escena ' + c; }
+function cartel(txt, color) { const c = $('jCartel'); c.textContent = txt; c.style.color = color || 'var(--err)'; c.classList.toggle('oculto', !txt); }
+
+$('jEmpezar').onclick = () => {
+  const lista = nombres.map(n => n.trim()).filter(Boolean);
+  if (lista.length < 2) { alert('Se necesitan al menos 2 jugadores.'); return; }
+  audio();
+  juego.jug = lista.map(n => ({ nombre: n, vidas: juego.vidas }));
+  juego.turno = azar(0, lista.length - 1);
+  juego.activo = true; juego.ocupado = false; juego.velPrevio = st.vel || 90;
+  nuevaRonda();
+  // Indio dormido: modo manual, LED apagados, cabeza abajo
+  enviar('manual'); enviar('led off'); enviar('v 120'); enviar(aReposo());
+  $('jPrep').classList.add('oculto'); $('jPartida').classList.remove('oculto');
+  $('jTurnoLbl').textContent = 'Turno de';
+  escena('respira'); cartel('');
+  pintarJuego();
+};
+
+$('jTocar').onclick = async () => {
+  if (!juego.activo || juego.ocupado) return;
+  juego.ocupado = true; juego.toques++; juego.sueno--;
+  sonToque(); if (navigator.vibrate) navigator.vibrate(30);
+  pintarJuego();
+  // suspenso: el Indio se inquieta y los ojos titilan
+  escena('tiembla'); enviar('led blink');
+  await espera(azar(700, 1600));
+  if (!juego.activo) return;
+  if (juego.sueno <= 0) { await despertar(); return; }
+  enviar('led off'); escena('respira'); sonAlivio();
+  if (Math.random() < 0.35) {                       // se acomoda dormido
+    enviar('a ' + Math.min(70, (st.reposo || 0) + 5)); await espera(450); enviar(aReposo());
+  }
+  juego.ocupado = false;
+  if (juego.toques >= 3) pasarTurno(); else pintarJuego();
+};
+
+function pasarTurno() {
+  if (!juego.activo || juego.ocupado || juego.toques === 0) return;
+  juego.turno = siguienteVivo(juego.turno); juego.toques = 0;
+  pintarJuego();
+}
+$('jPasar').onclick = pasarTurno;
+
+async function despertar() {
+  const p = juego.jug[juego.turno];
+  enviar('v 300'); enviar(aArriba()); enviar('led on');
+  escena('desp'); sonSusto();
+  if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+  p.vidas--;
+  cartel('¡SUSTO! ' + p.nombre + (p.vidas > 0 ? ' pierde una vida' : ' queda fuera'));
+  pintarJuego();
+  await espera(2500);
+  if (!juego.activo) return;
+  enviar('v 60'); enviar(aReposo()); enviar('led off');
+  await espera(1500);
+  if (!juego.activo) return;
+  enviar('v 120');
+  const quedan = vivos();
+  if (quedan.length <= 1) {
+    escena('respira');
+    cartel('🏆 Gana ' + (quedan[0] ? quedan[0].nombre : 'nadie'), 'var(--ok)');
+    juego.activo = false; juego.ocupado = false;
+    $('jTurnoLbl').textContent = 'Fin del juego'; $('jTurno').textContent = '';
+    $('jSalir').textContent = 'Nuevo juego';
+    enviar('v ' + juego.velPrevio);
+    pintarJuego(); return;
+  }
+  // nueva ronda: empieza el que perdió (o el siguiente si quedó fuera)
+  if (p.vidas <= 0) juego.turno = siguienteVivo(juego.turno);
+  nuevaRonda(); juego.ocupado = false;
+  escena('respira'); cartel('');
+  pintarJuego();
+}
+
+function terminarJuego(volverAPrep) {
+  if (juego.activo) { enviar('led off'); enviar('v 60'); enviar(aReposo()); enviar('v ' + juego.velPrevio); }
+  juego.activo = false; juego.ocupado = false;
+  $('jSalir').textContent = 'Terminar juego';
+  if (volverAPrep !== false) { $('jPartida').classList.add('oculto'); $('jPrep').classList.remove('oculto'); }
+}
+$('jSalir').onclick = () => terminarJuego(true);
+
+// modo demostración sin placa: abrir la página con ?demo
+const DEMO = new URLSearchParams(location.search).has('demo');
+if (DEMO) { st.ang = 0; st.modo = 'manual'; pintar(); ver('vJuego'); }
 </script>
 </body>
 </html>
