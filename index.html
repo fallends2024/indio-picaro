@@ -475,8 +475,13 @@ function pintarJuego() {
   $('jTurno').textContent = juego.activo && j ? j.nombre : '';
   $('jToques').classList.toggle('oculto', !juego.activo);
   $('jToques').querySelectorAll('i').forEach((p, k) => p.classList.toggle('u', k < juego.toques));
-  $('jTocar').disabled = juego.ocupado || !juego.activo;
-  $('jPasar').disabled = juego.ocupado || !juego.activo || juego.toques === 0;
+  $('jTocar').disabled = juego.ocupado || juego.bloqueo || !juego.activo;
+  $('jTocar').textContent = !juego.activo ? 'Tocar al Indio'
+    : juego.bloqueo ? 'Pasa el teléfono a ' + (j ? j.nombre : '…')
+    : juego.despierto ? '¡Despertó!'
+    : juego.ocupado ? 'Shhh… ' + juego.toques + ' de 3'
+    : 'Tocar al Indio (' + (juego.toques + 1) + ' de 3)';
+  $('jPasar').disabled = juego.ocupado || juego.bloqueo || !juego.activo || juego.toques === 0;
   const t = $('jTabla'); t.innerHTML = '';
   juego.jug.forEach((p, i) => {
     const d = document.createElement('div'); if (i === juego.turno && juego.activo) d.className = 'act';
@@ -496,7 +501,7 @@ $('jEmpezar').onclick = () => {
   audio();
   juego.jug = lista.map(n => ({ nombre: n, vidas: juego.vidas }));
   juego.turno = azar(0, lista.length - 1);
-  juego.activo = true; juego.ocupado = false; juego.velPrevio = st.vel || 90;
+  juego.activo = true; juego.ocupado = false; juego.despierto = false; juego.bloqueo = false; juego.velPrevio = st.vel || 90;
   nuevaRonda();
   // Indio dormido: modo manual, LED apagados, cabeza abajo
   enviar('manual'); enviar('led off'); enviar('v 120'); enviar(aReposo());
@@ -507,32 +512,40 @@ $('jEmpezar').onclick = () => {
 };
 
 $('jTocar').onclick = async () => {
-  if (!juego.activo || juego.ocupado) return;
+  if (!juego.activo || juego.ocupado || juego.bloqueo) return;
   juego.ocupado = true; juego.toques++; juego.sueno--;
   sonToque(); if (navigator.vibrate) navigator.vibrate(30);
   pintarJuego();
-  // suspenso: el Indio se inquieta y los ojos titilan
+  // suspenso corto: el Indio se inquieta y los ojos titilan
   escena('tiembla'); enviar('led blink');
-  await espera(azar(700, 1600));
+  await espera(azar(400, 900));
   if (!juego.activo) return;
   if (juego.sueno <= 0) { await despertar(); return; }
   enviar('led off'); escena('respira'); sonAlivio();
-  if (Math.random() < 0.35) {                       // se acomoda dormido
-    enviar('a ' + Math.min(70, (st.reposo || 0) + 5)); await espera(450); enviar(aReposo());
+  if (Math.random() < 0.3) {                        // se acomoda dormido (no frena el juego)
+    enviar('a ' + Math.min(70, (st.reposo || 0) + 5)); setTimeout(() => { if (juego.activo) enviar(aReposo()); }, 450);
   }
   juego.ocupado = false;
   if (juego.toques >= 3) pasarTurno(); else pintarJuego();
 };
 
+// cambio de turno con pausa: los toques de ese momento se ignoran,
+// asi un toque tardio del jugador anterior no cuenta para el siguiente
 function pasarTurno() {
-  if (!juego.activo || juego.ocupado || juego.toques === 0) return;
+  if (!juego.activo || juego.ocupado || juego.bloqueo || juego.toques === 0) return;
   juego.turno = siguienteVivo(juego.turno); juego.toques = 0;
-  pintarJuego();
+  bloquear(1500);
+}
+function bloquear(ms) {
+  juego.bloqueo = true; pintarJuego();
+  clearTimeout(juego.tBloq);
+  juego.tBloq = setTimeout(() => { juego.bloqueo = false; pintarJuego(); }, ms);
 }
 $('jPasar').onclick = pasarTurno;
 
 async function despertar() {
   const p = juego.jug[juego.turno];
+  juego.despierto = true;
   enviar('v 300'); enviar(aArriba()); enviar('led on');
   escena('desp'); sonSusto();
   if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
@@ -549,7 +562,7 @@ async function despertar() {
   if (quedan.length <= 1) {
     escena('respira');
     cartel('🏆 Gana ' + (quedan[0] ? quedan[0].nombre : 'nadie'), 'var(--ok)');
-    juego.activo = false; juego.ocupado = false;
+    juego.activo = false; juego.ocupado = false; juego.despierto = false;
     $('jTurnoLbl').textContent = 'Fin del juego'; $('jTurno').textContent = '';
     $('jSalir').textContent = 'Nuevo juego';
     enviar('v ' + juego.velPrevio);
@@ -557,14 +570,14 @@ async function despertar() {
   }
   // nueva ronda: empieza el que perdió (o el siguiente si quedó fuera)
   if (p.vidas <= 0) juego.turno = siguienteVivo(juego.turno);
-  nuevaRonda(); juego.ocupado = false;
+  nuevaRonda(); juego.ocupado = false; juego.despierto = false;
   escena('respira'); cartel('');
-  pintarJuego();
+  bloquear(1200);
 }
 
 function terminarJuego(volverAPrep) {
   if (juego.activo) { enviar('led off'); enviar('v 60'); enviar(aReposo()); enviar('v ' + juego.velPrevio); }
-  juego.activo = false; juego.ocupado = false;
+  juego.activo = false; juego.ocupado = false; juego.despierto = false; juego.bloqueo = false; clearTimeout(juego.tBloq);
   $('jSalir').textContent = 'Terminar juego';
   if (volverAPrep !== false) { $('jPartida').classList.add('oculto'); $('jPrep').classList.remove('oculto'); }
 }
