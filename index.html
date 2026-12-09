@@ -89,6 +89,12 @@ p{margin:0;font-size:13px;line-height:1.5;color:var(--mu)}
 .tabla div:last-child{border-bottom:0}
 .tabla div.act{color:var(--ac);font-weight:600}
 .vidas{letter-spacing:2px;font-size:14px}
+.mbtn{height:72px;border-radius:20px;border:2px solid var(--c);background:var(--s1);color:var(--c);font-size:20px;font-weight:700;font-family:'Space Grotesk',sans-serif;transition:background .08s,color .08s,box-shadow .08s}
+.mbtn.luz{background:var(--c);color:#111317;box-shadow:0 0 22px 2px var(--c)}
+.mbtn:disabled{opacity:.55}.mbtn.luz:disabled{opacity:1}
+.mojo{fill:#3A3328;transition:fill .08s}.mojo.on{fill:#FF4A2E;filter:drop-shadow(0 0 6px #FF4A2E)}
+#mEscena.mal{background:radial-gradient(circle at 50% 60%,#5A1E18,#111317 75%)}
+#mEscena.bien{background:radial-gradient(circle at 50% 60%,#1E4A30,#111317 75%)}
 .cartel{text-align:center;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;color:var(--err)}
 </style>
 </head>
@@ -194,6 +200,53 @@ p{margin:0;font-size:13px;line-height:1.5;color:var(--mu)}
 
   <!-- ============ JUEGO ============ -->
   <section id="vJuego" class="oculto" style="display:flex;flex-direction:column;gap:14px">
+    <div class="grid2" id="selJuego">
+      <button class="chip sel" data-g="gDesp">No despiertes</button>
+      <button class="chip" data-g="gMemo">Memoriza</button>
+    </div>
+
+    <!-- ===== MEMORIZA ===== -->
+    <div id="gMemo" class="oculto" style="display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <h1>Memoriza</h1>
+        <span class="sub">Mira las alturas que hace el Indio y repítelas en el mismo orden. Cada nivel suma un paso.</span>
+      </div>
+      <div class="escena" id="mEscena" style="align-items:center">
+        <svg viewBox="0 0 100 100" aria-hidden="true" style="width:150px;height:190px;overflow:visible">
+          <rect x="40" y="62" width="20" height="40" rx="4" fill="#2C313B"/>
+          <g id="mCabeza" style="transition:transform .25s">
+            <ellipse cx="50" cy="50" rx="26" ry="28" fill="#8A5A3C"/>
+            <path d="M22 38 Q50 18 78 38 L78 32 Q50 10 22 32Z" fill="#C0392B"/>
+            <path d="M44 14 L50 2 L56 14Z" fill="#F2A33A"/><path d="M58 16 L68 6 L66 20Z" fill="#5BC88A"/>
+            <circle class="mojo" cx="40" cy="50" r="4.5"/><circle class="mojo" cx="60" cy="50" r="4.5"/>
+            <path d="M43 64 Q50 69 57 64" stroke="#2A1A10" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+      <div class="row">
+        <div style="display:flex;flex-direction:column;gap:2px"><span class="sub">Nivel</span><span class="big" id="mNivel">–</span></div>
+        <div style="display:flex;flex-direction:column;gap:2px;text-align:center"><span class="sub">Paso</span><span class="big" id="mPaso">–</span></div>
+        <div style="display:flex;flex-direction:column;gap:2px;text-align:right"><span class="sub">Récord</span><span class="big" id="mRecord">0</span></div>
+      </div>
+      <div class="cartel" id="mCartel" style="color:var(--mu);font-size:18px">Pulsa Empezar</div>
+      <div style="display:flex;flex-direction:column;gap:10px" id="mBotones">
+        <button class="mbtn" data-p="2" style="--c:#5BC88A">▲ Arriba</button>
+        <button class="mbtn" data-p="1" style="--c:#F2A33A">■ Medio</button>
+        <button class="mbtn" data-p="0" style="--c:#5AA9F2">▼ Abajo</button>
+      </div>
+      <div class="card">
+        <h2>Ayuda en pantalla</h2>
+        <div class="grid2" id="mAyuda">
+          <button class="chip sel" data-a="1">Con ayuda</button>
+          <button class="chip" data-a="0">Solo mirar al Indio</button>
+        </div>
+        <span class="sub">Sin ayuda, los botones no se iluminan mientras el Indio muestra la secuencia: hay que mirarlo a él.</span>
+      </div>
+      <button class="btn" id="mEmpezar">Empezar</button>
+    </div>
+
+    <!-- ===== NO DESPIERTES ===== -->
+    <div id="gDesp" style="display:flex;flex-direction:column;gap:14px">
     <div style="display:flex;flex-direction:column;gap:2px">
       <h1>No despiertes al Indio</h1>
       <span class="sub">Por turnos: toca 1, 2 o 3 veces y pasa. Al que lo despierta… ¡susto!</span>
@@ -250,12 +303,13 @@ p{margin:0;font-size:13px;line-height:1.5;color:var(--mu)}
       </div>
       <div class="card"><h2>Marcador</h2><div class="tabla" id="jTabla"></div></div>
     </div>
+    </div>
   </section>
 </main>
 
 <nav id="nav" class="oculto"><div>
   <button data-v="vControl" class="sel">Control</button>
-  <button data-v="vJuego">Juego</button>
+  <button data-v="vJuego">Juegos</button>
   <button data-v="vAjustes">Ajustes</button>
 </div></nav>
 
@@ -324,6 +378,7 @@ $('bDesconectar').onclick = () => { if (dispositivo && dispositivo.gatt.connecte
 function alDesconectar() {
   rx = tx = null;
   if (juego.activo) terminarJuego(false);
+  if (memo.activo) memoFin();
   $('punto').classList.remove('ok');
   log('Desconectado', 'err');
   ver('vConectar');
@@ -422,7 +477,10 @@ $('fEnviar').onsubmit = (e) => { e.preventDefault(); const c = $('iCmd').value.t
 const SUENO = { facil: [8, 18], normal: [5, 12], dificil: [2, 7] };
 const juego = { activo: false, ocupado: false, jug: [], turno: 0, toques: 0, sueno: 0, dif: 'normal', vidas: 3, velPrevio: 90 };
 let nombres = [];
-try { nombres = JSON.parse(localStorage.getItem('indioJugadores')) || []; } catch (e) {}
+const memoria = {};   // respaldo si el navegador no deja guardar
+function leerDato(k) { try { return localStorage.getItem(k); } catch (e) { return memoria[k] || null; } }
+function guardarDato(k, v) { try { localStorage.setItem(k, v); } catch (e) { memoria[k] = String(v); } }
+try { nombres = JSON.parse(leerDato('indioJugadores')) || []; } catch (e) {}
 if (nombres.length < 2) nombres = ['Jugador 1', 'Jugador 2'];
 const aReposo = () => 'a ' + (st.reposo || 0);
 const aArriba = () => 'a ' + (st.arriba || 70);
@@ -442,7 +500,7 @@ function pintarLista() {
   });
   $('jMas').disabled = nombres.length >= 8;
 }
-function guardarNombres() { localStorage.setItem('indioJugadores', JSON.stringify(nombres)); }
+function guardarNombres() { guardarDato('indioJugadores', JSON.stringify(nombres)); }
 $('jMas').onclick = () => { nombres.push('Jugador ' + (nombres.length + 1)); guardarNombres(); pintarLista(); };
 document.querySelectorAll('#jDif .chip').forEach(b => b.onclick = () => { juego.dif = b.dataset.d; document.querySelectorAll('#jDif .chip').forEach(x => x.classList.toggle('sel', x === b)); });
 document.querySelectorAll('#jVidas .chip').forEach(b => b.onclick = () => { juego.vidas = +b.dataset.n; document.querySelectorAll('#jVidas .chip').forEach(x => x.classList.toggle('sel', x === b)); });
@@ -582,6 +640,131 @@ function terminarJuego(volverAPrep) {
   if (volverAPrep !== false) { $('jPartida').classList.add('oculto'); $('jPrep').classList.remove('oculto'); }
 }
 $('jSalir').onclick = () => terminarJuego(true);
+
+// =====================================================================
+//  JUEGO: Memoriza
+//  El Indio muestra una secuencia de alturas (abajo / medio / arriba) con un
+//  destello de ojos en cada paso. El jugador la repite. Cada nivel suma un paso.
+// =====================================================================
+const memo = { activo: false, entrada: false, sec: [], paso: 0, pos: 0, ayuda: true, token: 0, velPrevio: 90 };
+const POS_NOMBRE = ['Abajo', 'Medio', 'Arriba'];
+const NOTA = [262, 392, 523];
+const recKey = () => 'indioMemoRecord' + (memo.ayuda ? '' : '_sinAyuda');
+function angPos(p) { const r = st.reposo || 0, a = st.arriba || 70; return Math.round(p === 0 ? r : p === 2 ? a : (r + a) / 2); }
+function mOjos(on) { document.querySelectorAll('.mojo').forEach(o => o.classList.toggle('on', on)); }
+function mCabeza(p) { $('mCabeza').style.transform = 'translateY(' + (p === 2 ? -24 : p === 1 ? -12 : 0) + 'px)'; }
+function mLuz(p, on) { const b = document.querySelector('.mbtn[data-p="' + p + '"]'); if (b) b.classList.toggle('luz', on); }
+function mMsg(t, c) { const e = $('mCartel'); e.textContent = t; e.style.color = c || 'var(--mu)'; }
+function mMover(p) { if (p !== memo.pos) { enviar('a ' + angPos(p)); memo.pos = p; } mCabeza(p); }
+function mPintar() {
+  $('mRecord').textContent = leerDato(recKey()) || 0;
+  $('mNivel').textContent = memo.activo ? memo.sec.length : '–';
+  $('mPaso').textContent = memo.activo && memo.entrada ? memo.paso + '/' + memo.sec.length : '–';
+  document.querySelectorAll('.mbtn').forEach(b => b.disabled = !memo.entrada);
+  document.querySelectorAll('#mAyuda .chip').forEach(b => b.disabled = memo.activo);
+  $('mEmpezar').textContent = memo.activo ? 'Terminar' : 'Empezar';
+}
+
+// un paso de la demostración: la cabeza va a la altura y los ojos destellan
+async function mDestello(p, ms, tk) {
+  const seMueve = p !== memo.pos;
+  mMover(p);
+  if (seMueve) { await espera(380); if (tk !== memo.token) return; }   // dar tiempo a que llegue
+  enviar('led on'); mOjos(true); if (memo.ayuda) mLuz(p, true);
+  tono(NOTA[p], NOTA[p], ms / 1000, 'triangle', 0.22);
+  await espera(ms);
+  enviar('led off'); mOjos(false); mLuz(p, false);
+}
+
+async function mMostrar() {
+  const tk = memo.token;
+  memo.entrada = false; mPintar();
+  mMsg('Mira al Indio…', 'var(--tx)');
+  await espera(800); if (tk !== memo.token) return;
+  const n = memo.sec.length;
+  const on = Math.max(260, 560 - n * 25), pausa = Math.max(150, 320 - n * 12);   // más rápido en cada nivel
+  for (const p of memo.sec) {
+    await mDestello(p, on, tk); if (tk !== memo.token) return;
+    await espera(pausa); if (tk !== memo.token) return;
+  }
+  memo.paso = 0; memo.entrada = true;
+  mMsg(n > 1 ? '¡Tu turno! Repite los ' + n + ' pasos' : '¡Tu turno! Repite el paso', 'var(--ac)');
+  mPintar();
+}
+
+document.querySelectorAll('.mbtn').forEach(b => b.onclick = async () => {
+  if (!memo.entrada) return;
+  const p = +b.dataset.p, tk = memo.token;
+  if (p !== memo.sec[memo.paso]) { mPerder(p); return; }
+  memo.paso++;
+  mMover(p);                                         // eco: el Indio va a esa altura
+  mLuz(p, true); mOjos(true); tono(NOTA[p], NOTA[p], 0.18, 'triangle', 0.22);
+  setTimeout(() => { mLuz(p, false); if (tk === memo.token) mOjos(false); }, 180);
+  if (memo.paso < memo.sec.length) { mPintar(); return; }
+  // nivel superado
+  memo.entrada = false; mPintar();
+  const nivel = memo.sec.length, rec = +(leerDato(recKey()) || 0);
+  const nuevo = nivel > rec; if (nuevo) guardarDato(recKey(), nivel);
+  $('mEscena').className = 'escena bien';
+  mMsg(nuevo ? '¡Nuevo récord! Nivel ' + nivel : '¡Bien! Nivel ' + nivel + ' superado', 'var(--ok)');
+  setTimeout(() => { tono(523, 523, 0.12, 'triangle', 0.2); setTimeout(() => tono(784, 784, 0.2, 'triangle', 0.2), 120); }, 200);
+  await espera(1100); if (tk !== memo.token) return;
+  $('mEscena').className = 'escena';
+  memo.sec.push(azar(0, 2));
+  mPintar(); mMostrar();
+});
+
+async function mPerder(p) {
+  const tk = memo.token, correcto = memo.sec[memo.paso], logrado = memo.sec.length - 1;
+  memo.entrada = false; mPintar();
+  // ¡susto!
+  mMover(2); enviar('led blink'); mOjos(true);
+  $('mEscena').className = 'escena mal'; sonSusto();
+  if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+  mLuz(correcto, true);
+  mMsg('¡Fallaste! Tocaba ' + POS_NOMBRE[correcto] + ' · llegaste al nivel ' + logrado, 'var(--err)');
+  await espera(2500); if (tk !== memo.token) return;
+  mLuz(correcto, false);
+  memoFin();
+  mMsg('Llegaste al nivel ' + logrado + '. Pulsa Empezar para otra', 'var(--mu)');
+}
+
+function memoFin() {
+  memo.token++;
+  const estaba = memo.activo;
+  memo.activo = false; memo.entrada = false;
+  mOjos(false); [0, 1, 2].forEach(p => mLuz(p, false));
+  if (estaba) { enviar('led off'); enviar('v 60'); enviar(aReposo()); enviar('v ' + memo.velPrevio); }
+  memo.pos = 0; mCabeza(0);
+  $('mEscena').className = 'escena';
+  mPintar();
+}
+
+$('mEmpezar').onclick = () => {
+  if (memo.activo) { memoFin(); mMsg('Pulsa Empezar'); return; }
+  audio();
+  memo.activo = true; memo.token++; memo.velPrevio = st.vel || 90;
+  memo.sec = [azar(0, 2)]; memo.pos = -1;
+  enviar('manual'); enviar('led off'); enviar('v 300');
+  mMover(0);
+  $('mEscena').className = 'escena';
+  mMostrar();
+};
+document.querySelectorAll('#mAyuda .chip').forEach(b => b.onclick = () => {
+  if (memo.activo) return;
+  memo.ayuda = b.dataset.a === '1';
+  document.querySelectorAll('#mAyuda .chip').forEach(x => x.classList.toggle('sel', x === b));
+  mPintar();
+});
+mPintar();
+
+// selector de juego: al cambiar se termina el que estaba en curso
+document.querySelectorAll('#selJuego .chip').forEach(b => b.onclick = () => {
+  if (juego.activo) terminarJuego(true);
+  if (memo.activo) { memoFin(); mMsg('Pulsa Empezar'); }
+  document.querySelectorAll('#selJuego .chip').forEach(x => x.classList.toggle('sel', x === b));
+  ['gDesp', 'gMemo'].forEach(g => $(g).classList.toggle('oculto', g !== b.dataset.g));
+});
 
 // modo demostración sin placa: abrir la página con ?demo
 const DEMO = new URLSearchParams(location.search).has('demo');
