@@ -89,7 +89,13 @@ p{margin:0;font-size:13px;line-height:1.5;color:var(--mu)}
 .tabla div:last-child{border-bottom:0}
 .tabla div.act{color:var(--ac);font-weight:600}
 .vidas{letter-spacing:2px;font-size:14px}
-.mbtn{height:72px;border-radius:20px;border:2px solid var(--c);background:var(--s1);color:var(--c);font-size:20px;font-weight:700;font-family:'Space Grotesk',sans-serif;transition:background .08s,color .08s,box-shadow .08s}
+.mbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}
+.mbtn .mi{font-size:26px}.mbtn small{font-family:Inter,sans-serif;font-size:11px;font-weight:500;opacity:.8}
+.mojo.blink{animation:mparp .2s steps(1) infinite}
+@keyframes mparp{0%,49%{fill:#FF4A2E}50%,100%{fill:#3A3328}}
+#mEscena .velo{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(17,19,23,.92);font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;color:var(--ac)}
+#mEscena.ciego .velo{display:flex}
+.mbtn{height:104px;border-radius:20px;border:2px solid var(--c);background:var(--s1);color:var(--c);font-size:20px;font-weight:700;font-family:'Space Grotesk',sans-serif;transition:background .08s,color .08s,box-shadow .08s}
 .mbtn.luz{background:var(--c);color:#111317;box-shadow:0 0 22px 2px var(--c)}
 .mbtn:disabled{opacity:.55}.mbtn.luz:disabled{opacity:1}
 .mojo{fill:#3A3328;transition:fill .08s}.mojo.on{fill:#FF4A2E;filter:drop-shadow(0 0 6px #FF4A2E)}
@@ -209,7 +215,7 @@ p{margin:0;font-size:13px;line-height:1.5;color:var(--mu)}
     <div id="gMemo" class="oculto" style="display:flex;flex-direction:column;gap:14px">
       <div style="display:flex;flex-direction:column;gap:2px">
         <h1>Memoriza</h1>
-        <span class="sub">Mira las alturas que hace el Indio y repítelas en el mismo orden. Cada nivel suma un paso.</span>
+        <span class="sub">Mira los movimientos que hace el Pícaro y repítelos en el mismo orden. Cada nivel suma un movimiento.</span>
       </div>
       <div class="escena" id="mEscena" style="align-items:center">
         <svg viewBox="0 0 100 100" aria-hidden="true" style="width:150px;height:190px;overflow:visible">
@@ -222,6 +228,7 @@ p{margin:0;font-size:13px;line-height:1.5;color:var(--mu)}
             <path d="M43 64 Q50 69 57 64" stroke="#2A1A10" stroke-width="2" fill="none" stroke-linecap="round"/>
           </g>
         </svg>
+        <div class="velo">👀 Mira al Pícaro real</div>
       </div>
       <div class="row">
         <div style="display:flex;flex-direction:column;gap:2px"><span class="sub">Nivel</span><span class="big" id="mNivel">–</span></div>
@@ -229,18 +236,19 @@ p{margin:0;font-size:13px;line-height:1.5;color:var(--mu)}
         <div style="display:flex;flex-direction:column;gap:2px;text-align:right"><span class="sub">Récord</span><span class="big" id="mRecord">0</span></div>
       </div>
       <div class="cartel" id="mCartel" style="color:var(--mu);font-size:18px">Pulsa Empezar</div>
-      <div style="display:flex;flex-direction:column;gap:10px" id="mBotones">
-        <button class="mbtn" data-p="2" style="--c:#5BC88A">▲ Arriba</button>
-        <button class="mbtn" data-p="1" style="--c:#F2A33A">■ Medio</button>
-        <button class="mbtn" data-p="0" style="--c:#5AA9F2">▼ Abajo</button>
+      <div class="grid2" id="mBotones">
+        <button class="mbtn" data-p="0" style="--c:#5AA9F2"><span class="mi">👀</span>Asomarse<small>sube lento y mira</small></button>
+        <button class="mbtn" data-p="1" style="--c:#FF7A6B"><span class="mi">⚡</span>Susto<small>sube de golpe, ojos fijos</small></button>
+        <button class="mbtn" data-p="2" style="--c:#5BC88A"><span class="mi">↕</span>Cabeceo<small>sí, sí: dos golpecitos</small></button>
+        <button class="mbtn" data-p="3" style="--c:#F2A33A"><span class="mi">✨</span>Guiño<small>no se mueve, ojos parpadean</small></button>
       </div>
       <div class="card">
         <h2>Ayuda en pantalla</h2>
         <div class="grid2" id="mAyuda">
           <button class="chip sel" data-a="1">Con ayuda</button>
-          <button class="chip" data-a="0">Solo mirar al Indio</button>
+          <button class="chip" data-a="0">Solo mirar al Pícaro</button>
         </div>
-        <span class="sub">Sin ayuda, los botones no se iluminan mientras el Indio muestra la secuencia: hay que mirarlo a él.</span>
+        <span class="sub">Sin ayuda, la pantalla no muestra nada mientras el Pícaro hace la secuencia: hay que mirarlo a él.</span>
       </div>
       <button class="btn" id="mEmpezar">Empezar</button>
     </div>
@@ -642,20 +650,54 @@ function terminarJuego(volverAPrep) {
 $('jSalir').onclick = () => terminarJuego(true);
 
 // =====================================================================
-//  JUEGO: Memoriza
-//  El Indio muestra una secuencia de alturas (abajo / medio / arriba) con un
-//  destello de ojos en cada paso. El jugador la repite. Cada nivel suma un paso.
+//  JUEGO: Memoriza (movimientos del Pícaro)
+//  El Pícaro hace una secuencia de movimientos y el jugador la repite.
+//  Cada movimiento es una lista de comandos que la placa ya entiende;
+//  la app espera lo que tarda de verdad cada uno (misma fórmula del firmware).
 // =====================================================================
-const memo = { activo: false, entrada: false, sec: [], paso: 0, pos: 0, ayuda: true, token: 0, velPrevio: 90 };
-const POS_NOMBRE = ['Abajo', 'Medio', 'Arriba'];
-const NOTA = [262, 392, 523];
-const recKey = () => 'indioMemoRecord' + (memo.ayuda ? '' : '_sinAyuda');
-function angPos(p) { const r = st.reposo || 0, a = st.arriba || 70; return Math.round(p === 0 ? r : p === 2 ? a : (r + a) / 2); }
-function mOjos(on) { document.querySelectorAll('.mojo').forEach(o => o.classList.toggle('on', on)); }
-function mCabeza(p) { $('mCabeza').style.transform = 'translateY(' + (p === 2 ? -24 : p === 1 ? -12 : 0) + 'px)'; }
+const memo = { activo: false, entrada: false, sec: [], paso: 0, ayuda: true, token: 0, velPrevio: 90, ang: 0 };
+const MOV_NOMBRE = ['Asomarse', 'Susto', 'Cabeceo', 'Guiño'];
+const NOTA = [262, 330, 392, 523];
+const recKey = () => 'indioMemoMov' + (memo.ayuda ? '' : '_sinAyuda');
+const durMov = (desde, hasta, vel) => Math.abs(hasta - desde) / vel * 1000 * Math.PI / 2;   // ms
+function angulos() {
+  const r = st.reposo || 0, a = Math.max(st.arriba || 70, r);
+  return { r, a, m: Math.round((r + a) / 2), n: Math.min(a, r + 25) };
+}
+
+// pasos de cada movimiento: ['a', grados, vel] | ['led', 'on'|'off'|'blink'] | ['pausa', ms]
+function pasosMov(k) {
+  const g = angulos();
+  switch (k) {
+    case 0: return [['a', g.m, 60], ['pausa', 450], ['a', g.r, 150]];                                   // asomarse
+    case 1: return [['a', g.a, 300], ['led', 'on'], ['pausa', 450], ['led', 'off'], ['a', g.r, 150]];   // susto
+    case 2: return [['a', g.n, 250], ['a', g.r, 250], ['pausa', 80], ['a', g.n, 250], ['a', g.r, 250]];  // cabeceo
+    default: return [['led', 'blink'], ['pausa', 800], ['led', 'off']];                                 // guiño
+  }
+}
+
+let velActual = null;
+async function hacerMov(k, tk) {
+  for (const [t, x, v] of pasosMov(k)) {
+    if (tk !== memo.token) return;
+    if (t === 'a') {
+      if (velActual !== v) { enviar('v ' + v); velActual = v; await espera(40); }
+      const ms = durMov(memo.ang, x, v);
+      enviar('a ' + x); mDibujar(x, ms); memo.ang = x;
+      await espera(ms + 90);                 // + margen por Bluetooth y el aviso de estado
+    } else if (t === 'led') { enviar('led ' + x); mOjos(x); await espera(40); }
+    else await espera(x);
+  }
+}
+
+function mDibujar(x, ms) {
+  const g = angulos(), h = g.a > g.r ? (x - g.r) / (g.a - g.r) : 0, c = $('mCabeza');
+  c.style.transition = 'transform ' + Math.round(ms) + 'ms ease-in-out';
+  c.style.transform = 'translateY(' + (-26 * h) + 'px)';
+}
+function mOjos(m) { document.querySelectorAll('.mojo').forEach(o => { o.classList.toggle('on', m === 'on'); o.classList.toggle('blink', m === 'blink'); }); }
 function mLuz(p, on) { const b = document.querySelector('.mbtn[data-p="' + p + '"]'); if (b) b.classList.toggle('luz', on); }
 function mMsg(t, c) { const e = $('mCartel'); e.textContent = t; e.style.color = c || 'var(--mu)'; }
-function mMover(p) { if (p !== memo.pos) { enviar('a ' + angPos(p)); memo.pos = p; } mCabeza(p); }
 function mPintar() {
   $('mRecord').textContent = leerDato(recKey()) || 0;
   $('mNivel').textContent = memo.activo ? memo.sec.length : '–';
@@ -665,41 +707,34 @@ function mPintar() {
   $('mEmpezar').textContent = memo.activo ? 'Terminar' : 'Empezar';
 }
 
-// un paso de la demostración: la cabeza va a la altura y los ojos destellan
-async function mDestello(p, ms, tk) {
-  const seMueve = p !== memo.pos;
-  mMover(p);
-  if (seMueve) { await espera(380); if (tk !== memo.token) return; }   // dar tiempo a que llegue
-  enviar('led on'); mOjos(true); if (memo.ayuda) mLuz(p, true);
-  tono(NOTA[p], NOTA[p], ms / 1000, 'triangle', 0.22);
-  await espera(ms);
-  enviar('led off'); mOjos(false); mLuz(p, false);
-}
-
 async function mMostrar() {
   const tk = memo.token;
   memo.entrada = false; mPintar();
-  mMsg('Mira al Indio…', 'var(--tx)');
-  await espera(800); if (tk !== memo.token) return;
-  const n = memo.sec.length;
-  const on = Math.max(260, 560 - n * 25), pausa = Math.max(150, 320 - n * 12);   // más rápido en cada nivel
-  for (const p of memo.sec) {
-    await mDestello(p, on, tk); if (tk !== memo.token) return;
+  mMsg(memo.ayuda ? 'Mira al Pícaro…' : 'Mira al Pícaro real…', 'var(--tx)');
+  $('mEscena').classList.toggle('ciego', !memo.ayuda);
+  await espera(900); if (tk !== memo.token) return;
+  const pausa = Math.max(250, 700 - memo.sec.length * 40);     // menos respiro en cada nivel
+  for (const k of memo.sec) {
+    if (memo.ayuda) { mLuz(k, true); tono(NOTA[k], NOTA[k], 0.25, 'triangle', 0.2); }
+    await hacerMov(k, tk);
+    mLuz(k, false);
+    if (tk !== memo.token) return;
     await espera(pausa); if (tk !== memo.token) return;
   }
+  $('mEscena').classList.remove('ciego');
   memo.paso = 0; memo.entrada = true;
-  mMsg(n > 1 ? '¡Tu turno! Repite los ' + n + ' pasos' : '¡Tu turno! Repite el paso', 'var(--ac)');
+  const n = memo.sec.length;
+  mMsg(n > 1 ? '¡Tu turno! Repite los ' + n + ' movimientos' : '¡Tu turno! Repite el movimiento', 'var(--ac)');
   mPintar();
 }
 
 document.querySelectorAll('.mbtn').forEach(b => b.onclick = async () => {
   if (!memo.entrada) return;
   const p = +b.dataset.p, tk = memo.token;
-  if (p !== memo.sec[memo.paso]) { mPerder(p); return; }
+  if (p !== memo.sec[memo.paso]) { mPerder(); return; }
   memo.paso++;
-  mMover(p);                                         // eco: el Indio va a esa altura
-  mLuz(p, true); mOjos(true); tono(NOTA[p], NOTA[p], 0.18, 'triangle', 0.22);
-  setTimeout(() => { mLuz(p, false); if (tk === memo.token) mOjos(false); }, 180);
+  mLuz(p, true); tono(NOTA[p], NOTA[p], 0.18, 'triangle', 0.22);       // eco solo en pantalla
+  setTimeout(() => mLuz(p, false), 180);
   if (memo.paso < memo.sec.length) { mPintar(); return; }
   // nivel superado
   memo.entrada = false; mPintar();
@@ -710,19 +745,20 @@ document.querySelectorAll('.mbtn').forEach(b => b.onclick = async () => {
   setTimeout(() => { tono(523, 523, 0.12, 'triangle', 0.2); setTimeout(() => tono(784, 784, 0.2, 'triangle', 0.2), 120); }, 200);
   await espera(1100); if (tk !== memo.token) return;
   $('mEscena').className = 'escena';
-  memo.sec.push(azar(0, 2));
+  memo.sec.push(azar(0, 3));
   mPintar(); mMostrar();
 });
 
-async function mPerder(p) {
-  const tk = memo.token, correcto = memo.sec[memo.paso], logrado = memo.sec.length - 1;
+async function mPerder() {
+  const tk = memo.token, correcto = memo.sec[memo.paso], logrado = memo.sec.length - 1, g = angulos();
   memo.entrada = false; mPintar();
-  // ¡susto!
-  mMover(2); enviar('led blink'); mOjos(true);
+  // ¡susto de verdad!
+  enviar('v 300'); velActual = 300; enviar('a ' + g.a); enviar('led blink');
+  mDibujar(g.a, durMov(memo.ang, g.a, 300)); mOjos('blink'); memo.ang = g.a;
   $('mEscena').className = 'escena mal'; sonSusto();
   if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
   mLuz(correcto, true);
-  mMsg('¡Fallaste! Tocaba ' + POS_NOMBRE[correcto] + ' · llegaste al nivel ' + logrado, 'var(--err)');
+  mMsg('¡Fallaste! Tocaba ' + MOV_NOMBRE[correcto] + ' · llegaste al nivel ' + logrado, 'var(--err)');
   await espera(2500); if (tk !== memo.token) return;
   mLuz(correcto, false);
   memoFin();
@@ -731,23 +767,27 @@ async function mPerder(p) {
 
 function memoFin() {
   memo.token++;
-  const estaba = memo.activo;
+  const estaba = memo.activo, g = angulos();
   memo.activo = false; memo.entrada = false;
-  mOjos(false); [0, 1, 2].forEach(p => mLuz(p, false));
-  if (estaba) { enviar('led off'); enviar('v 60'); enviar(aReposo()); enviar('v ' + memo.velPrevio); }
-  memo.pos = 0; mCabeza(0);
+  mOjos('off'); [0, 1, 2, 3].forEach(p => mLuz(p, false));
+  if (estaba) { enviar('led off'); enviar('v 60'); enviar('a ' + g.r); enviar('v ' + memo.velPrevio); }
+  mDibujar(g.r, durMov(memo.ang, g.r, 60)); memo.ang = g.r; velActual = null;
   $('mEscena').className = 'escena';
   mPintar();
 }
 
-$('mEmpezar').onclick = () => {
+$('mEmpezar').onclick = async () => {
   if (memo.activo) { memoFin(); mMsg('Pulsa Empezar'); return; }
   audio();
+  const g = angulos(), desde = st.ang == null ? g.r : st.ang;
   memo.activo = true; memo.token++; memo.velPrevio = st.vel || 90;
-  memo.sec = [azar(0, 2)]; memo.pos = -1;
-  enviar('manual'); enviar('led off'); enviar('v 300');
-  mMover(0);
+  memo.sec = [azar(0, 3)];
+  enviar('manual'); enviar('led off'); enviar('v 120'); velActual = 120;
+  enviar('a ' + g.r); memo.ang = g.r; mDibujar(g.r, 300); mOjos('off');
   $('mEscena').className = 'escena';
+  mPintar(); mMsg('Preparando…', 'var(--mu)');
+  const tk = memo.token;
+  await espera(durMov(desde, g.r, 120) + 200); if (tk !== memo.token) return;
   mMostrar();
 };
 document.querySelectorAll('#mAyuda .chip').forEach(b => b.onclick = () => {
