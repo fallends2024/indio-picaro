@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1A120B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Controla tu Indio Pícaro por Bluetooth y juega.">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Indio Pícaro – Control BLE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@400;500;700;800&family=Rye&display=swap" rel="stylesheet">
@@ -241,6 +246,7 @@ nav button.sel{background:linear-gradient(180deg,#DA4330,#AE2618);color:#FFF3E3}
       <input id="iCmd" placeholder="comando, ej: estado" autocomplete="off" autocapitalize="none">
       <button class="btn2" style="width:90px">Enviar</button>
     </form>
+    <a href="privacidad.html" class="sub" style="text-align:center;color:var(--mu);padding:8px">Política de privacidad</a>
   </section>
 
   <!-- ============ JUEGO ============ -->
@@ -840,6 +846,11 @@ document.querySelectorAll('#selJuego .chip').forEach(b => b.onclick = () => {
 // modo demostración sin placa: abrir la página con ?demo
 const DEMO = new URLSearchParams(location.search).has('demo');
 if (DEMO) { st.ang = 0; st.modo = 'manual'; pintar(); ver('vJuego'); }
+
+// app instalable (Chrome / Play Store): registra el service worker
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW:', e.message));
+}
 </script>
 </body>
 </html>

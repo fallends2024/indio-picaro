@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Indio Pícaro",
+  "short_name": "Indio Pícaro",
+  "description": "Controla tu Indio Pícaro por Bluetooth y juega: No despiertes al Indio y Memoriza.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1A120B",
+  "theme_color": "#1A120B",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
